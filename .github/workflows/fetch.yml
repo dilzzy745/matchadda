@@ -1,4 +1,4 @@
-name: Import AllrounderLive Repository
+name: Import AllrounderLive
 
 on:
   workflow_dispatch:
@@ -11,23 +11,25 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout destination repository
+      - name: Checkout current repository
         uses: actions/checkout@v4
 
-      - name: Download AllrounderLive
+      - name: Download source repository
         run: |
           curl -fL \
-            "https://github.com/dilzyking/allrounderlive/archive/refs/heads/main.zip" \
+            https://github.com/dilzyking/allrounderlive/archive/refs/heads/main.zip \
             -o source.zip
 
-      - name: Extract repository
+      - name: Extract and copy all files
         run: |
           mkdir extracted
           unzip -q source.zip -d extracted
-          SOURCE=$(find extracted -mindepth 1 -maxdepth 1 -type d | head -n 1)
-          cp -a "$SOURCE"/. .
 
-      - name: Commit and push all files
+          SOURCE=$(find extracted -mindepth 1 -maxdepth 1 -type d | head -n 1)
+
+          rsync -av --exclude='/.github/workflows/' "$SOURCE"/ ./
+
+      - name: Commit and push to same repository
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -35,6 +37,6 @@ jobs:
           git add -A
 
           if ! git diff --cached --quiet; then
-            git commit -m "Import AllrounderLive complete repository"
-            git push
+            git commit -m "Import AllrounderLive files"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
